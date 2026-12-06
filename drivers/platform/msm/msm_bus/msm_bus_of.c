@@ -227,13 +227,11 @@ EXPORT_SYMBOL(msm_bus_pdata_from_node);
  */
 void msm_bus_cl_clear_pdata(struct msm_bus_scale_pdata *pdata)
 {
-	int i;
-
-	for (i = 0; i < pdata->num_usecases; i++)
-		kfree(pdata->usecase[i].vectors);
-
-	kfree(pdata->usecase);
-	kfree(pdata);
+	/*
+	 * pdata, usecase and vectors are all allocated with devm_kzalloc()
+	 * in get_pdata(); kfree() on them corrupts the slab. They are
+	 * released automatically by devres when the device goes away.
+	 */
 }
 EXPORT_SYMBOL(msm_bus_cl_clear_pdata);
 

@@ -863,6 +863,29 @@ static bool venus_hfi_is_session_supported(unsigned long sessions_supported,
 	return same_codec && same_session_type;
 }
 
+/*
+ * Buses with qcom,bus-configs = 0 (e.g. venus-arm9-ddr) are not tied to any
+ * session type. Newer CAF treats them as "passive": voted at their non-zero
+ * usecase whenever the core is up. Without this the venus ARM9 has no DDR
+ * bandwidth during firmware boot and the core fails to start / hangs the bus.
+ */
+static void venus_hfi_vote_passive_buses(struct venus_hfi_device *device)
+{
+	struct bus_info *bus = NULL;
+
+	venus_hfi_for_each_bus(device, bus) {
+		int rc;
+
+		if (bus->sessions_supported || !bus->priv ||
+				bus->pdata->num_usecases < 2)
+			continue;
+		rc = msm_bus_scale_client_update_request(bus->priv, 1);
+		if (rc)
+			dprintk(VIDC_ERR, "Failed voting passive bus %s: %d\n",
+					bus->pdata->name, rc);
+	}
+}
+
 static int venus_hfi_vote_buses(void *dev, struct vidc_bus_vote_data *data,
 		int num_data, int requested_level)
 {
@@ -878,7 +901,11 @@ static int venus_hfi_vote_buses(void *dev, struct vidc_bus_vote_data *data,
 	if (!dev) {
 		dprintk(VIDC_ERR, "Invalid device\n");
 		return -EINVAL;
-	} else if (!num_data) {
+	}
+
+	venus_hfi_vote_passive_buses(device);
+
+	if (!num_data) {
 		/* Meh nothing to do */
 		return 0;
 	} else if (!data) {
@@ -943,6 +970,9 @@ static int venus_hfi_vote_buses(void *dev, struct vidc_bus_vote_data *data,
 					bus->pdata->name);
 			continue;
 		}
+
+		if (!bus->sessions_supported)
+			continue; /* passive bus, voted above */
 
 		bus_vector = venus_hfi_get_bus_vector(device, bus, load);
 		/*
@@ -3920,6 +3950,8 @@ static int venus_hfi_load_fw(void *dev)
 	}
 
 	trace_msm_v4l2_vidc_fw_load_start("msm_v4l2_vidc venus_fw load start");
+
+	venus_hfi_vote_passive_buses(device);
 
 	rc = venus_hfi_enable_regulators(device);
 	if (rc) {

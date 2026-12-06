@@ -267,11 +267,10 @@ static int msm_vidc_load_bus_vectors(struct msm_vidc_platform_resources *res)
 					child_node->name, rc);
 			break;
 		} else if (!configs) {
-			dprintk(VIDC_ERR,
-					"qcom,bus-configs in %s needs to be applicable for some codec\n",
+			/* e.g. venus-arm9-ddr: not tied to any session type */
+			dprintk(VIDC_DBG,
+					"qcom,bus-configs in %s is 0, never voted per-session\n",
 					child_node->name);
-			rc = -EINVAL;
-			break;
 		}
 
 		bus->sessions_supported = configs;

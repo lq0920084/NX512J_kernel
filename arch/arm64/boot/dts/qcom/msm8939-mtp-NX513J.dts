@@ -42,3 +42,13 @@
 		qcom,led-flash-src = <&led_flash0>;
 	};
 };
+};
+
+/* Newer TZ on NX513J firmware programs the L2 SPM enable bit itself
+ * (present in the stock firmware DT; required by lpm-levels). */
+&soc {
+	qcom,lpm-workarounds {
+		compatible = "qcom,lpm-workarounds";
+		qcom,lpm-wa-skip-l2-spm;
+	};
+};

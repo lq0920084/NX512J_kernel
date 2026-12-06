@@ -1149,4 +1149,23 @@ enum {
 	MDP_CSC_ITU_R_601_FR,
 	MDP_CSC_ITU_R_709,
 };
+
+/* CM13 display HAL compatibility (values from msm-3.10 LA.BR.1.2.x) */
+#ifndef MDSS_MDP_HW_REV_112
+#define MDSS_MDP_HW_REV_112	MDSS_MDP_REV(1, 12, 0) /* 8952 v1.0 */
+#define MDSS_MDP_HW_REV_111	MDSS_MDP_REV(1, 11, 0) /* 8956/76 v1.0 */
+#endif
+enum mdss_mdp_max_bw_mode {
+	MDSS_MAX_BW_LIMIT_DEFAULT = 0x1,
+	MDSS_MAX_BW_LIMIT_CAMERA = 0x2,
+	MDSS_MAX_BW_LIMIT_HFLIP = 0x4,
+	MDSS_MAX_BW_LIMIT_VFLIP = 0x8,
+};
+#ifndef MDP_SMART_BLIT
+#define MDP_SMART_BLIT			0xC0000000
+#endif
+#ifndef DECIMATED_DIMENSION
+#define DECIMATED_DIMENSION(dim, deci) (((dim) + ((1 << (deci)) - 1)) >> (deci))
+#endif
+
 #endif /*_UAPI_MSM_MDP_H_*/

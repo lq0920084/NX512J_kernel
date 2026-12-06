@@ -215,6 +215,10 @@ dtb-$(CONFIG_ARCH_MSM8992) += msm8992-sim.dtb \
 	msm8992-rumi.dtb
 
 DTB_NAMES := $(subst $\",,$(CONFIG_BUILD_ARM_APPENDED_DTB_IMAGE_NAMES_ZTEMT))
+# NX513J (CM13): build only the NX513J board DT
+ifeq ($(DTB_NAMES),)
+DTB_NAMES := msm8939-mtp-NX513J
+endif
 ifneq ($(DTB_NAMES),)
 DTB_LIST := $(addsuffix .dtb,$(DTB_NAMES))
 else

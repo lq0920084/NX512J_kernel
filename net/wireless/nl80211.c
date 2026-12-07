@@ -389,21 +389,14 @@ static const struct nla_policy nl80211_policy[NL80211_ATTR_MAX+1] = {
 	[NL80211_ATTR_MAC_HINT] = { .len = ETH_ALEN },
 	[NL80211_ATTR_WIPHY_FREQ_HINT] = { .type = NLA_U32 },
 	[NL80211_ATTR_TDLS_PEER_CAPABILITY] = { .type = NLA_U32 },
-	[NL80211_ATTR_AUTHORIZATION_STATUS] = { .type = NLA_U8 },
-	[NL80211_ATTR_KEY_REPLAY_CTR] = { .type = NLA_BINARY,
-				   .len = NL80211_KEY_REPLAY_CTR_LEN },
-	[NL80211_ATTR_PSK] = { .type = NLA_BINARY,
-				   .len = NL80211_KEY_LEN_PSK },
-	[NL80211_ATTR_OFFLOAD_KEY_MGMT] = { .type = NLA_FLAG },
-	[NL80211_ATTR_KEY_MGMT_OFFLOAD_SUPPORT] = { .type = NLA_U32 },
-	[NL80211_ATTR_KEY_DERIVE_OFFLOAD_SUPPORT] = { .type = NLA_U32 },
-	[NL80211_ATTR_PMK] = { .type = NLA_BINARY,
-				   .len = NL80211_KEY_LEN_PMK },
-	[NL80211_ATTR_PMK_LEN] = { .type = NLA_U32 },
-	[NL80211_ATTR_PTK_KCK] = { .type = NLA_BINARY,
-				   .len = NL80211_KEY_LEN_PTK_KCK },
-	[NL80211_ATTR_PTK_KEK] = { .type = NLA_BINARY,
-				   .len = NL80211_KEY_LEN_PTK_KEK },
+	/*
+	 * The CAF key management offload attributes (AUTHORIZATION_STATUS ..
+	 * PTK_KEK) occupy numbers that upstream assigned to SOCKET_OWNER,
+	 * USE_RRM etc., which newer wpa_supplicant (Android 8+) sends with
+	 * NL80211_CMD_CONNECT. Leave them unvalidated so those flags don't make
+	 * connect fail with -ERANGE; they are only read for drivers that
+	 * advertise WIPHY_FLAG_HAS_KEY_MGMT_OFFLOAD.
+	 */
 };
 
 /* policy for the key attributes */
@@ -6978,11 +6971,14 @@ static int nl80211_connect(struct sk_buff *skb, struct genl_info *info)
 		       sizeof(connect.vht_capa));
 	}
 
-	if (nla_get_flag(info->attrs[NL80211_ATTR_OFFLOAD_KEY_MGMT]))
-		connect.flags |= ASSOC_REQ_OFFLOAD_KEY_MGMT;
+	if (rdev->wiphy.flags & WIPHY_FLAG_HAS_KEY_MGMT_OFFLOAD) {
+		if (nla_get_flag(info->attrs[NL80211_ATTR_OFFLOAD_KEY_MGMT]))
+			connect.flags |= ASSOC_REQ_OFFLOAD_KEY_MGMT;
 
-	if (info->attrs[NL80211_ATTR_PSK])
-		connect.psk = nla_data(info->attrs[NL80211_ATTR_PSK]);
+		if (info->attrs[NL80211_ATTR_PSK] &&
+		    nla_len(info->attrs[NL80211_ATTR_PSK]) == NL80211_KEY_LEN_PSK)
+			connect.psk = nla_data(info->attrs[NL80211_ATTR_PSK]);
+	}
 
 	err = cfg80211_connect(rdev, dev, &connect, connkeys);
 	if (err)
@@ -8717,13 +8713,17 @@ static int nl80211_key_mgmt_set_pmk(struct sk_buff *skb, struct genl_info *info)
 	u8 *pmk;
 	size_t pmk_len;
 
-	if (info->attrs[NL80211_ATTR_PMK])
+	if (info->attrs[NL80211_ATTR_PMK] &&
+	    nla_len(info->attrs[NL80211_ATTR_PMK]) <= NL80211_KEY_LEN_PMK)
 		pmk = nla_data(info->attrs[NL80211_ATTR_PMK]);
 	else
 		return -EINVAL;
-	if (info->attrs[NL80211_ATTR_PMK_LEN])
+	if (info->attrs[NL80211_ATTR_PMK_LEN] &&
+	    nla_len(info->attrs[NL80211_ATTR_PMK_LEN]) == sizeof(u32))
 		pmk_len = nla_get_u32(info->attrs[NL80211_ATTR_PMK_LEN]);
 	else
+		return -EINVAL;
+	if (pmk_len > nla_len(info->attrs[NL80211_ATTR_PMK]))
 		return -EINVAL;
 
 	if (!rdev->ops->key_mgmt_set_pmk)

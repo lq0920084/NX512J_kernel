@@ -405,8 +405,10 @@ __SYSCALL(380, sys_sched_setattr)
 __SYSCALL(381, sys_sched_getattr)
 __SYSCALL(382, sys_ni_syscall)		/* renameat2 */
 __SYSCALL(383, sys_seccomp)
+__SYSCALL(384, sys_ni_syscall)		/* getrandom */
+__SYSCALL(385, sys_memfd_create)
 
-#define __NR_compat_syscalls		384
+#define __NR_compat_syscalls		386
 
 /*
  * Compat syscall numbers used by the AArch64 kernel.

@@ -396,8 +396,9 @@
 	qcom,no-cpu-affinity;
 };
 
-/* Android 8.x first-stage mount: lets init mount /system before reading
- * /vendor/etc/init (no separate vendor partition on this device). */
+/* Android first-stage mount: init mounts /system and /vendor before
+ * loading init rc files and sepolicy. The vendor partition is the old
+ * system partition (p22) on repartitioned NX513J devices. */
 / {
 	firmware {
 		android {
@@ -407,6 +408,14 @@
 				system {
 					compatible = "android,system";
 					dev = "/dev/block/platform/soc.0/7824900.sdhci/by-name/system";
+					type = "ext4";
+					mnt_flags = "ro,barrier=1,discard";
+					fsmgr_flags = "wait";
+					status = "ok";
+				};
+				vendor {
+					compatible = "android,vendor";
+					dev = "/dev/block/platform/soc.0/7824900.sdhci/by-name/vendor";
 					type = "ext4";
 					mnt_flags = "ro,barrier=1,discard";
 					fsmgr_flags = "wait";

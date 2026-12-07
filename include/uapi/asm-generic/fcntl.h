@@ -84,6 +84,19 @@
 #define O_PATH		010000000
 #endif
 
+/*
+ * O_TMPFILE is not implemented by this kernel; the bit is ignored, and
+ * because it includes O_DIRECTORY a writable open fails with -EISDIR, as on
+ * any pre-3.11 kernel. Userspace headers (bionic's fortified open()) still
+ * need the definition.
+ */
+#ifndef __O_TMPFILE
+#define __O_TMPFILE	020000000
+#endif
+
+#define O_TMPFILE (__O_TMPFILE | O_DIRECTORY)
+#define O_TMPFILE_MASK (__O_TMPFILE | O_DIRECTORY | O_CREAT)
+
 #ifndef O_NDELAY
 #define O_NDELAY	O_NONBLOCK
 #endif

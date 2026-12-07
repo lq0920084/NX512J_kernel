@@ -16,7 +16,15 @@
 #ifndef __ASM_BITSPERLONG_H
 #define __ASM_BITSPERLONG_H
 
+/*
+ * These headers are also exported to 32-bit userspace (Android builds its
+ * arm32 libraries against the arm64 kernel's uapi headers).
+ */
+#if defined(__aarch64__) || defined(__KERNEL__)
 #define __BITS_PER_LONG 64
+#else
+#define __BITS_PER_LONG 32
+#endif
 
 #include <asm-generic/bitsperlong.h>
 
